@@ -9,6 +9,17 @@ from django.utils import timezone
 from .storage import get_private_storage
 
 
+class StoredFile(models.Model):
+    """The contents of one private upload. Used only by storage.PrivateStorage."""
+
+    name = models.CharField(max_length=200, unique=True)
+    data = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 def avatar_path(instance, filename):
     # A random name, so a picture's address never reveals whose it is.
     return f'avatars/{instance.user_id}/{uuid.uuid4().hex}.jpg'

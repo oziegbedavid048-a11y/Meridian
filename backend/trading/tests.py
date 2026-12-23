@@ -294,6 +294,25 @@ class ApiTests(TestCase):
             engine.decide_funding(record.pk, approve=True)  # never twice
         record.delete()  # and the receipt file goes with it
 
+    def test_staff_can_see_a_receipt_after_the_server_disk_is_wiped(self):
+        import shutil
+        from django.conf import settings
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from accounts.models import StoredFile
+        self.login()
+        self.assertEqual(self.deposit().status_code, 201)
+        record = FundingRequest.objects.get()
+        shutil.rmtree(settings.PRIVATE_MEDIA_ROOT, ignore_errors=True)  # what a new deploy does
+        url = reverse('admin:trading_fundingrequest_receipt', args=[record.pk])
+        self.assertEqual(self.client.get(url).status_code, 302)  # clients are sent to the staff sign-in
+        self.client.force_login(get_user_model().objects.create_superuser('boss', 'boss@example.com', 'x'))
+        res = self.client.get(url)
+        self.assertEqual((res.status_code, res['Content-Type']), (200, 'image/jpeg'))
+        self.assertTrue(b''.join(res.streaming_content).startswith(b'\xff\xd8'))
+        StoredFile.objects.all().delete()
+        self.assertContains(self.client.get(url), 'no longer on the server', status_code=404)
+
     def test_a_deposit_needs_a_receipt_and_a_listed_coin(self):
         self.login()
         self.assertIn('receipt', self.deposit(receipt=False).json()['errors'])

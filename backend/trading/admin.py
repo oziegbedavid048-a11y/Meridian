@@ -464,7 +464,7 @@ class FundingRequestAdmin(admin.ModelAdmin):
     def receipt_view(self, request, pk):
         """The receipt photo, to staff only. Never cached, never run as a page."""
         from django.core.exceptions import PermissionDenied
-        from django.http import FileResponse, Http404
+        from django.http import FileResponse, Http404, HttpResponse
         record = get_object_or_404(FundingRequest, pk=pk)
         if not self.has_view_permission(request, record):
             raise PermissionDenied
@@ -473,7 +473,8 @@ class FundingRequestAdmin(admin.ModelAdmin):
         try:
             handle = record.receipt.storage.open(record.receipt.name, 'rb')
         except FileNotFoundError:
-            raise Http404 from None
+            return HttpResponse('This receipt was uploaded, but its file is no longer on the server. '
+                                'Ask the client to send it again.', status=404, content_type='text/plain; charset=utf-8')
         response = FileResponse(handle, content_type='image/jpeg')
         response['Content-Disposition'] = 'inline'
         response['Cache-Control'] = 'no-store, private'

@@ -207,8 +207,8 @@ person or record. The page says so, and asks nobody for ID numbers.
 * Every upload is rebuilt as a plain JPEG on the server, which removes hidden
   data (location, camera details, anything attached to the file), and anything
   that is not really a photo, or is too large or too small, is refused.
-* They are stored under random names in `backend/private_media/`, which the
-  website never serves. The only way to see one is the admin review page, which
+* They are stored under random names in the database (`StoredFile`), so they
+  survive deploys on hosts with a temporary disk, and the website never serves them. The only way to see one is the admin review page, which
   checks the staff member's permission and is covered by the admin IP list.
 * Deleting an account deletes its photos. To delete the photos of checks decided
   more than 30 days ago (keeping the decision), run daily:
@@ -217,7 +217,7 @@ person or record. The page says so, and asks nobody for ID numbers.
 .venv/Scripts/python manage.py purge_identity_photos --days 30
 ```
 
-* Back up `private_media/` with the database, and keep it on an encrypted disk.
+* Database backups contain these photos, so keep them encrypted.
 * Before using real people's documents, you need their informed consent, a
   privacy notice, and a data-retention policy suited to where you operate.
 
